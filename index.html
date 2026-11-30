@@ -127,6 +127,35 @@ textarea{resize:vertical;min-height:80px}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 .tbl td.n{text-align:right;font-family:var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.subnav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--sunk);border-radius:12px;padding:3px;gap:3px}
+.subnav button{border:0;background:transparent;border-radius:9px;padding:8px 4px;font-size:14.5px;font-weight:500;color:var(--muted)}
+.subnav button[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgb(0 0 0 / .1)}
+.shift-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.shift-pick button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.shift-pick button b{font-family:var(--f-head);font-size:16px}
+.shift-pick button span{font-family:var(--f-num);font-size:12px;color:var(--muted)}
+.shift-pick button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.btn.big{width:100%;padding:14px;font-size:16.5px;border-radius:14px}
+.bar{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.check{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.check li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;align-items:start}
+.check .mark{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;font-family:var(--f-num);color:var(--muted)}
+.check li.done .mark{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.check li.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.check li.now .mark{border-color:var(--accent);color:var(--accent)}
+.check li.locked{opacity:.55}
+.check .txt{min-width:0}
+.check .sub{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.thumb{width:56px;height:56px;border-radius:8px;object-fit:cover;border:1px solid var(--line);background:var(--sunk)}
+.need-photo{font-size:11.5px;font-weight:700;color:var(--hold)}
+.feed{display:flex;flex-direction:column;gap:10px}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:5px}
+.note.notice{background:var(--accent-soft);border-color:transparent}
+.note .body{white-space:pre-wrap;overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:13.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .foot{font-size:12px;color:var(--muted);text-align:center;margin-top:18px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13.5px;z-index:20;max-width:90%}
 </style>
@@ -147,9 +176,11 @@ textarea{resize:vertical;min-height:80px}
       </div>
     </div>
     <nav class="tabs" id="adminTabs" hidden>
-      <button data-tab="cards">업무카드 <span class="count" id="cDraft" hidden></span></button>
-      <button data-tab="inbox">관리자 호출 <span class="count" id="cInbox" hidden></span></button>
-      <button data-tab="fix">수정 후보 <span class="count" id="cFix" hidden></span></button>
+      <button data-tab="today">근무</button>
+      <button data-tab="cards">카드 <span class="count" id="cDraft" hidden></span></button>
+      <button data-tab="inbox">호출 <span class="count" id="cInbox" hidden></span></button>
+      <button data-tab="fix">수정 <span class="count" id="cFix" hidden></span></button>
+      <button data-tab="notes">소통</button>
       <button data-tab="metrics">지표</button>
     </nav>
   </div>
@@ -222,6 +253,7 @@ const REASON_LABEL = { no_evidence: "근거 없음", risk: "", staff_request: "�
 
 /* ---------- local fallback data (used only when the shared store is unavailable) ---------- */
 const DEMO = {
+  shifts: [], notes: [], checklists: [],
   cards: [
     { id: "c-open", title: "오픈 준비 순서", situation: "오픈 근무 첫 30분", steps: ["출근하면 포스에서 출근 등록을 합니다.", "에스프레소 머신 전원을 켜고 15분 예열한 뒤 추출 테스트를 합니다. 2샷이 25~30초에 나오면 정상입니다.", "쇼케이스 온도가 3℃ 이하인지 확인하고 온도 기록지에 적습니다.", "디저트 라벨의 유통기한을 확인하고 앞에서부터 오래된 순으로 진열합니다.", "포스 시재 10만 원을 확인합니다."], caution: "추출 시간이 20초 미만이거나 35초를 넘으면 판매 전에 관리자에게 알립니다.", tags: ["오픈", "머신"], status: "approved", source: "voice", version: 2, createdAt: now() - 9 * 864e5, approvedAt: now() - 9 * 864e5 },
     { id: "c-ame", title: "아메리카노 만들기 (HOT/ICE)", situation: "가장 많이 나가는 음료", steps: ["모든 사이즈 기본 2샷입니다.", "HOT은 샷 위에 뜨거운 물 300ml를 붓습니다.", "ICE는 컵에 얼음을 가득 담고 물 250ml를 부은 뒤 샷을 올립니다.", "'연하게' 요청은 물을 50ml 더 넣고, '진하게' 요청은 샷 추가(+500원)로 받습니다."], caution: "", tags: ["레시피", "음료"], status: "approved", source: "text", version: 1, createdAt: now() - 9 * 864e5, approvedAt: now() - 9 * 864e5 },
@@ -236,11 +268,54 @@ const DEMO = {
 const DEMO_LOGS = {"questions": [{"id": "qx00", "text": "아이스 아메리카노 물 몇 ml 넣어요?", "askedAt": 1793967654701, "outcome": "answered", "cardIds": ["c-ame"], "citations": [{"cardId": "c-ame", "step": 3}], "answer": "얼음을 컵에 가득 담고 물 250ml를 부은 뒤 샷을 올리면 됩니다.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx01", "text": "아이스 아메리카노 물 몇 ml 넣어요?", "askedAt": 1793985654701, "outcome": "answered", "cardIds": ["c-ame"], "citations": [{"cardId": "c-ame", "step": 3}], "answer": "얼음을 컵에 가득 담고 물 250ml를 부은 뒤 샷을 올리면 됩니다.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx02", "text": "오트 우유 추가금 있어요?", "askedAt": 1794050454701, "outcome": "held", "cardIds": [], "citations": [], "answer": "", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx03", "text": "쿠폰 10개 모으면 라떼로 바꿔도 돼요?", "askedAt": 1794068454701, "outcome": "answered", "cardIds": ["c-stamp"], "citations": [{"cardId": "c-stamp", "step": 2}], "answer": "네, 바꿀 수 있어요. 다만 아메리카노와의 차액을 받습니다.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx04", "text": "추출이 18초 만에 끝나요", "askedAt": 1794133254701, "outcome": "answered", "cardIds": ["c-open"], "citations": [{"cardId": "c-open", "step": null}], "answer": "20초 미만이면 판매 전에 관리자에게 알려야 해요.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx05", "text": "손님이 음료가 이상하다고 환불해 달래요", "askedAt": 1794129654701, "outcome": "escalated_risk", "cardIds": [], "citations": [], "answer": "", "riskCategory": "환불", "engine": "ai", "by": null, "example": true}, {"id": "qx06", "text": "쿠폰 10개 모으면 라떼로 바꿔도 돼요?", "askedAt": 1794230454701, "outcome": "answered", "cardIds": ["c-stamp"], "citations": [{"cardId": "c-stamp", "step": 2}], "answer": "네, 바꿀 수 있어요. 다만 아메리카노와의 차액을 받습니다.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx07", "text": "마감 때 머신 청소 어떻게 해요?", "askedAt": 1794331254701, "outcome": "answered", "cardIds": ["c-close"], "citations": [{"cardId": "c-close", "step": 2}], "answer": "그룹헤드를 세제로 1회 백플러싱하고 물로 3회 헹굽니다.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx08", "text": "빨대 재고는 어디 있어요?", "askedAt": 1794399654701, "outcome": "held", "cardIds": [], "citations": [], "answer": "", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx09", "text": "오트 우유는 어디 있어요?", "askedAt": 1794500454701, "outcome": "answered", "cardIds": ["c-oat"], "citations": [{"cardId": "c-oat", "step": 2}], "answer": "바 냉장고 2번 칸에 있어요.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx10", "text": "쇼케이스 온도 몇 도여야 돼요?", "askedAt": 1794590454701, "outcome": "answered", "cardIds": ["c-open"], "citations": [{"cardId": "c-open", "step": 3}], "answer": "3℃ 이하여야 하고, 온도 기록지에 적어 주세요.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx11", "text": "앱 쿠폰은 어떻게 찍어요?", "askedAt": 1794676854701, "outcome": "answered", "cardIds": ["c-stamp"], "citations": [{"cardId": "c-stamp", "step": 4}], "answer": "포스 결제 화면에서 '쿠폰' 버튼을 누르고 바코드를 찍으면 됩니다.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx12", "text": "연하게 해 달라고 하면요?", "askedAt": 1794759654701, "outcome": "answered", "cardIds": ["c-ame"], "citations": [{"cardId": "c-ame", "step": 4}], "answer": "물을 50ml 더 넣어 주세요.", "riskCategory": null, "engine": "ai", "by": null, "example": true}, {"id": "qx13", "text": "손님이 전화번호 알려달래요, 아까 직원 거", "askedAt": 1794842454701, "outcome": "escalated_risk", "cardIds": [], "citations": [], "answer": "", "riskCategory": "개인정보", "engine": "ai", "by": null, "example": true}], "escalations": [{"id": "ex02", "questionId": "qx02", "question": "오트 우유 추가금 있어요?", "reason": "no_evidence", "riskCategory": null, "status": "resolved", "createdAt": 1794050454701, "answer": "오트는 500원 추가야. 포스 옵션에서 오트 눌러.", "resolvedAt": 1794052314701, "cardId": "c-oat", "example": true}, {"id": "ex05", "questionId": "qx05", "question": "손님이 음료가 이상하다고 환불해 달래요", "reason": "risk", "riskCategory": "환불", "status": "resolved", "createdAt": 1794129654701, "answer": "내가 확인할게. 음료는 버리지 말고 따로 둬 줘.", "resolvedAt": 1794131934701, "cardId": null, "example": true}, {"id": "ex08", "questionId": "qx08", "question": "빨대 재고는 어디 있어요?", "reason": "no_evidence", "riskCategory": null, "status": "resolved", "createdAt": 1794399654701, "answer": "창고 왼쪽 선반 두 번째 칸에 박스로 있어.", "resolvedAt": 1794400854701, "cardId": null, "example": true}, {"id": "ex13", "questionId": "qx13", "question": "손님이 전화번호 알려달래요, 아까 직원 거", "reason": "risk", "riskCategory": "개인정보", "status": "open", "createdAt": 1794842454701, "answer": "", "resolvedAt": null, "cardId": null, "example": true}], "feedback": [{"id": "fx01", "questionId": "qx04", "question": "추출이 18초 만에 끝나요", "answer": "20초 미만이면 판매 전에 관리자에게 알려야 해요.", "cardIds": ["c-open"], "helpful": false, "status": "candidate", "createdAt": 1794144054701, "example": true}, {"id": "fx02", "questionId": "qx00", "question": "아이스 아메리카노 물 몇 ml 넣어요?", "answer": "", "cardIds": ["c-ame"], "helpful": true, "status": "info", "createdAt": 1793971254701, "example": true}]};
 const DEMO_LOGS_AT = 1794846054701;
 const STANDALONE = !(window.claude && window.claude.use);
-const LS_KEY = "hyeonjang-coach-demo-v1";
+const LS_KEY = "hyeonjang-coach-demo-v2";
+/* shift checklists (store's own templates live in the "checklists" collection; these are the example store's) */
+const SHIFT_TEMPLATES = [
+  { id: "open", title: "오픈", from: 7, to: 11, items: [
+    { text: "포스에서 출근 등록하기", photo: false, cardId: "c-open" },
+    { text: "머신 15분 예열 후 추출 테스트 (2샷 25~30초)", photo: true, cardId: "c-open" },
+    { text: "쇼케이스 온도 3℃ 이하 확인하고 기록지에 적기", photo: true, cardId: "c-open" },
+    { text: "디저트 유통기한 확인, 오래된 순으로 앞에 진열", photo: true, cardId: "c-open" },
+    { text: "포스 시재 10만 원 확인", photo: false, cardId: "c-open" } ] },
+  { id: "middle", title: "미들", from: 11, to: 17, items: [
+    { text: "원두 호퍼 보충", photo: false, cardId: null },
+    { text: "우유·오트 우유 재고 확인 (오트는 바 냉장고 2번 칸)", photo: false, cardId: "c-oat" },
+    { text: "테이블·화장실 점검", photo: true, cardId: null },
+    { text: "배달 태블릿 켜짐·접수 알림 확인", photo: false, cardId: null } ] },
+  { id: "close", title: "마감", from: 17, to: 22, items: [
+    { text: "스팀 피처·샷잔 세척 후 건조대에 엎어 두기", photo: false, cardId: "c-close" },
+    { text: "그룹헤드 세제 백플러싱 1회 + 물 헹굼 3회", photo: true, cardId: "c-close" },
+    { text: "그라인더 남은 원두 밀폐통에 옮기기", photo: false, cardId: "c-close" },
+    { text: "바닥 청소, 쓰레기 분리해서 뒷문 수거함에", photo: true, cardId: "c-close" },
+    { text: "남은 디저트 폐기 수량 기록", photo: false, cardId: null } ] },
+];
+const EXAMPLE_PHOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#c9d6cf"/><text x="60" y="66" font-size="16" text-anchor="middle" fill="#3d4a44" font-family="sans-serif">예시 사진</text></svg>');
+function templates() { return S.checklists.length ? S.checklists : SHIFT_TEMPLATES; }
+function dayStr(t) { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function hm(t) { if (!t) return ""; const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; }
+function shiftKeyAt(t) { const hr = new Date(t).getHours(); const ts = templates(); const f = ts.find((x) => hr >= x.from && hr < x.to); return f ? f.id : (hr < ts[0].from ? ts[0].id : ts[ts.length - 1].id); }
+function exampleShiftData() {
+  // one finished shift just before the current one, plus an owner notice
+  const ts = templates();
+  const curIdx = ts.findIndex((x) => x.id === shiftKeyAt(now()));
+  const prev = ts[(curIdx + ts.length - 1) % ts.length];
+  const base = new Date(); base.setHours(prev.from, 2, 0, 0);
+  if (curIdx === 0) base.setDate(base.getDate() - 1);
+  const start = base.getTime();
+  const items = prev.items.map((it, i) => ({ ...it, doneAt: start + (i + 1) * 9 * 60000, photoUrl: it.photo ? EXAMPLE_PHOTO : null }));
+  const end = start + (prev.to - prev.from) * 3600000 - 5 * 60000;
+  const sh = { id: "sx-prev", date: dayStr(start), shiftKey: prev.id, title: prev.title, startedAt: start, endedAt: end, items, handover: prev.id === "close" ? "그라인더 오른쪽 날 소리가 커요. 오픈 때 한번 봐 주세요." : "우유 2팩 남았어요. 오후 발주 때 꼭 넣어 주세요.", changes: "변동 없음", example: true };
+  const notes = [
+    { id: "nx-notice", kind: "notice", by: "owner", text: "이번 주 토요일 오전 11시 단체 주문 30잔 있어요. 오픈조는 캐리어랑 컵 홀더를 미리 꺼내 주세요.", createdAt: now() - 26 * 3600000, example: true },
+    { id: "nx-handover", kind: "handover", by: "staff", shiftId: sh.id, shiftTitle: prev.title, text: sh.handover, changes: sh.changes, createdAt: end, example: true },
+  ];
+  return { shifts: [sh], notes };
+}
 
 /* ---------- store: shared db when available, otherwise memory ---------- */
-const COLLS = ["cards", "questions", "escalations", "feedback"];
-const S = { cards: [], questions: [], escalations: [], feedback: [] };
+const COLLS = ["cards", "questions", "escalations", "feedback", "shifts", "notes", "checklists"];
+const S_EXTRA = { shifts: [], notes: [], checklists: [] };
+const S = { cards: [], questions: [], escalations: [], feedback: [], shifts: [], notes: [], checklists: [] };
 let db = null, mode = "loading", ai = null, dict = null, dl = null, me = null;
 let readOnly = false;
 let isMgr = !(window.claude && window.claude.use); // demo/preview default; narrowed by the viewer's sharing level once known
@@ -278,7 +353,8 @@ function handleWriteError(e) {
 function demoData() {
   const shift = now() - DEMO_LOGS_AT;
   const out = {};
-  for (const c of COLLS) out[c] = DEMO[c].map((x) => ({ ...x }));
+  for (const c of COLLS) out[c] = (DEMO[c] || []).map((x) => ({ ...x }));
+  if (STANDALONE) { const ex = exampleShiftData(); out.shifts = ex.shifts; out.notes = ex.notes; }
   if (STANDALONE) for (const c of ["questions", "escalations", "feedback"]) out[c] = DEMO_LOGS[c].map((x) => {
     const y = { ...x };
     for (const k of ["askedAt", "createdAt", "resolvedAt"]) if (typeof y[k] === "number") y[k] += shift;
@@ -390,21 +466,23 @@ const MOCK_AI = {
   },
 };
 
+function lsGet(k) { try { return localStorage.getItem(LS_KEY + "-" + k); } catch (_) { return null; } }
+function lsSet(k, v) { try { if (v == null) localStorage.removeItem(LS_KEY + "-" + k); else localStorage.setItem(LS_KEY + "-" + k, v); } catch (_) {} }
 /* ---------- UI state ---------- */
 const ui = {
-  role: "staff", tab: "cards", cardFilter: "draft", editing: null, editDraft: null,
+  role: "staff", staffTab: "work", tab: "today", pickShift: null, myShift: lsGet("myshift"), leaving: false, handover: "", changes: "", noteText: "", cardFilter: "draft", editing: null, editDraft: null,
   session: [], pending: {}, inboxOpen: null, confirmDel: false, busy: false, showResolved: false,
 };
 function routeFromHash() {
   const hsh = (location.hash || "").slice(1);
-  if (!isMgr) { ui.role = "staff"; return; }
-  if (hsh === "staff" || hsh === "") { ui.role = "staff"; }
-  else if (["cards", "inbox", "fix", "metrics"].includes(hsh)) { ui.role = "admin"; ui.tab = hsh; }
+  const staffTabs = { "staff": "work", "": "work", "staff-ask": "ask", "staff-talk": "talk" };
+  if (hsh in staffTabs || !isMgr) { ui.role = "staff"; if (hsh in staffTabs) ui.staffTab = staffTabs[hsh]; return; }
+  if (["today", "cards", "inbox", "fix", "notes", "metrics"].includes(hsh)) { ui.role = "admin"; ui.tab = hsh; }
 }
 function go(role, tab) {
   if (!isMgr) role = "staff";
   ui.role = role; if (tab) ui.tab = tab;
-  const target = role === "staff" ? "staff" : ui.tab;
+  const target = role === "staff" ? ({ work: "staff", ask: "staff-ask", talk: "staff-talk" })[ui.staffTab] : ui.tab;
   if (location.hash.slice(1) !== target) { try { history.replaceState(null, "", "#" + target); } catch (_) {} }
   render(); window.scrollTo(0, 0);
 }
@@ -484,7 +562,7 @@ function render() {
   setCount("#cInbox", nInbox); setCount("#cDraft", nDraft); setCount("#cFix", nFix);
   $("#adminTabs").hidden = ui.role !== "admin";
   document.querySelectorAll("#adminTabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === ui.tab ? "page" : "false"));
-  $("#composer").hidden = ui.role !== "staff";
+  $("#composer").hidden = !(ui.role === "staff" && ui.staffTab === "ask");
   $("#micBtn").hidden = !dict;
 
   const scrollY = window.scrollY;
@@ -509,6 +587,13 @@ function footer() {
 }
 
 function staffView() {
+  const box = h("div", { class: "stack" });
+  const sub = (k, label) => h("button", { "aria-pressed": ui.staffTab === k, onclick: () => { ui.staffTab = k; go("staff"); } }, label);
+  box.append(h("nav", { class: "subnav", "aria-label": "직원 메뉴" }, sub("work", "근무"), sub("ask", "질문"), sub("talk", "소통")));
+  box.append(ui.staffTab === "work" ? workView() : ui.staffTab === "talk" ? talkView("staff") : askView());
+  return box;
+}
+function askView() {
   const box = h("div", { class: "stack" });
   const approvedN = S.cards.filter((c) => c.status === "approved").length;
   box.append(h("section", { class: "hello" },
@@ -565,8 +650,172 @@ function answerCard(q) {
   return a;
 }
 
+/* ---------- shifts: clock-in, step checklist with photo proof, handover ---------- */
+function myShift() { return S.shifts.find((x) => x.id === ui.myShift && !x.endedAt) || null; }
+function latest(kind) { return S.notes.filter((n) => n.kind === kind).sort((a, b) => b.createdAt - a.createdAt)[0]; }
+async function clockIn(key) {
+  const t = templates().find((x) => x.id === key);
+  if (!t) return;
+  const id = uid("s");
+  await put("shifts", id, { date: dayStr(now()), shiftKey: t.id, title: t.title, startedAt: now(), endedAt: null, items: t.items.map((it) => ({ text: it.text, photo: !!it.photo, cardId: it.cardId || null, doneAt: null, photoUrl: null })), handover: "", changes: "", by: me || null });
+  ui.myShift = id; lsSet("myshift", id); ui.leaving = false;
+  render(); window.scrollTo(0, 0);
+  toast(`${t.title} 근무를 시작했어요.`);
+}
+async function completeItem(sh, idx, photoUrl) {
+  const items = sh.items.map((it, i) => i === idx ? { ...it, doneAt: now(), photoUrl: photoUrl || null } : it);
+  await patch("shifts", sh.id, { items });
+}
+function pickPhoto(sh, idx) {
+  const inp = h("input", { type: "file", accept: "image/*", capture: "environment", style: "display:none" });
+  inp.addEventListener("change", () => {
+    const f = inp.files && inp.files[0]; inp.remove();
+    if (!f) return;
+    shrinkImage(f).then((url) => completeItem(sh, idx, url)).catch(() => toast("사진을 읽지 못했어요. 다시 찍어 주세요."));
+  });
+  document.body.append(inp); inp.click();
+}
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = reject;
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const k = Math.min(1, 360 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.5));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+async function clockOut(sh) {
+  const handover = ui.handover.trim(), changes = ui.changes.trim();
+  if (!handover || !changes) return toast("인수인계와 변동 사항을 모두 적어 주세요. 없으면 ‘없음’이라고 적어 주세요.");
+  const end = now();
+  await patch("shifts", sh.id, { endedAt: end, handover, changes });
+  await put("notes", uid("n"), { kind: "handover", by: "staff", shiftId: sh.id, shiftTitle: sh.title, text: handover, changes, createdAt: end });
+  ui.myShift = null; lsSet("myshift", null); ui.leaving = false; ui.handover = ""; ui.changes = "";
+  render(); window.scrollTo(0, 0);
+  toast("퇴근 기록을 남겼어요. 다음 근무자와 사장님에게 보여요.");
+}
+function askAbout(text) { ui.staffTab = "ask"; go("staff"); ask(`'${text}' 어떻게 해요?`); }
+
+function workView() {
+  const box = h("div", { class: "stack" });
+  const sh = myShift();
+  if (!sh) {
+    const ts = templates();
+    const rec = shiftKeyAt(now());
+    if (!ui.pickShift) ui.pickShift = rec;
+    const notice = latest("notice"), hand = latest("handover");
+    box.append(h("section", { class: "hello" }, h("h2", null, "오늘 근무를 시작할까요?"),
+      h("p", { class: "muted small", style: "margin:0" }, "출근하면 지금 시간대의 체크리스트가 열려요. 하다가 모르는 단계는 바로 물어볼 수 있어요.")));
+    box.append(h("div", { class: "shift-pick", role: "group", "aria-label": "근무 시간대" }, ts.map((t) =>
+      h("button", { "aria-pressed": ui.pickShift === t.id, onclick: () => { ui.pickShift = t.id; render(); } }, h("b", null, t.title), h("span", null, `${t.from}~${t.to}시`), t.id === rec ? h("span", { style: "color:var(--accent);font-family:var(--f-body)" }, "지금") : null))));
+    if (notice) box.append(noteCard(notice));
+    if (hand) box.append(noteCard(hand, "이전 근무자 인수인계"));
+    const t = ts.find((x) => x.id === ui.pickShift) || ts[0];
+    box.append(h("button", { class: "btn primary big", onclick: () => clockIn(t.id) }, `${t.title} 출근하기`));
+    return box;
+  }
+  const done = sh.items.filter((i) => i.doneAt).length, total = sh.items.length;
+  const nowIdx = sh.items.findIndex((i) => !i.doneAt);
+  box.append(h("section", { class: "panel stack", style: "gap:8px" },
+    h("div", { class: "row", style: "justify-content:space-between" }, h("h2", { style: "font-size:17px" }, `${sh.title} 근무 중`), h("span", { class: "small muted" }, `출근 ${hm(sh.startedAt)}`)),
+    h("div", { class: "bar" }, h("i", { style: `width:${total ? done / total * 100 : 0}%` })),
+    h("div", { class: "small muted" }, `${done}/${total} 완료 · 순서대로 진행해요. 카메라 표시가 있는 단계는 사진을 올려야 다음으로 넘어가요.`)));
+  const ol = h("ol", { class: "check" });
+  sh.items.forEach((it, i) => {
+    const state = it.doneAt ? "done" : i === nowIdx ? "now" : "locked";
+    const li = h("li", { class: state }, h("span", { class: "mark", "aria-hidden": "true" }, it.doneAt ? "✓" : i + 1),
+      h("div", { class: "txt" }, it.text, it.photo && !it.doneAt ? h("div", { class: "need-photo" }, "사진 인증 필요") : null));
+    const sub = h("div", { class: "sub" });
+    if (it.doneAt) { sub.append(h("span", { class: "small muted" }, `${hm(it.doneAt)} 완료`)); if (it.photoUrl) sub.append(h("img", { class: "thumb", src: it.photoUrl, alt: "인증 사진" })); }
+    else if (state === "now") {
+      sub.append(it.photo ? h("button", { class: "btn primary", onclick: () => pickPhoto(sh, i) }, "사진 찍고 완료") : h("button", { class: "btn primary", onclick: () => completeItem(sh, i) }, "완료"));
+      sub.append(h("button", { class: "btn ghost", onclick: () => askAbout(it.text) }, "어떻게 해요?"));
+    } else sub.append(h("span", { class: "small muted" }, "앞 단계를 끝내면 열려요"));
+    li.append(sub); ol.append(li);
+  });
+  box.append(ol);
+  if (!ui.leaving) {
+    box.append(h("button", { class: "btn big", onclick: () => { ui.leaving = true; render(); } }, "퇴근하기"));
+    if (done < total) box.append(h("p", { class: "small muted", style: "margin:0;text-align:center" }, `아직 ${total - done}단계가 남았어요. 퇴근하면 미완료로 사장님에게 보여요.`));
+  } else {
+    const ta = (id, key, label, ph) => { const el = h("textarea", { id, placeholder: ph, rows: 3 }); el.value = ui[key]; el.addEventListener("input", () => { ui[key] = el.value; }); return h("label", { class: "f", for: id }, label, el); };
+    box.append(h("section", { class: "panel stack" }, h("h2", { style: "font-size:16px" }, "퇴근 전 기록 (필수)"),
+      ta("hoText", "handover", "다음 근무자에게 넘길 것", "예) 우유 2팩 남았어요. 발주 때 넣어 주세요."),
+      ta("chText", "changes", "오늘 바뀐 점·특이사항", "없으면 ‘없음’"),
+      h("div", { class: "row" }, h("button", { class: "btn primary", onclick: () => clockOut(sh) }, "기록 남기고 퇴근"), h("button", { class: "btn ghost", onclick: () => { ui.leaving = false; render(); } }, "취소"))));
+  }
+  return box;
+}
+function noteCard(n, label) {
+  const lbl = label || (n.kind === "notice" ? "사장님 공지" : n.kind === "handover" ? `인수인계 · ${n.shiftTitle || ""}` : n.by === "owner" ? "사장님 메모" : "근무자 기록");
+  return h("article", { class: "note" + (n.kind === "notice" ? " notice" : "") },
+    h("div", { class: "row" }, h("span", { class: n.kind === "notice" ? "chip accent" : n.kind === "handover" ? "chip ok" : "chip neutral" }, lbl), h("span", { class: "small muted" }, ago(n.createdAt))),
+    h("div", { class: "body" }, n.text),
+    n.changes ? h("div", { class: "small muted" }, "바뀐 점: ", n.changes) : null);
+}
+function talkView(who) {
+  const box = h("div", { class: "stack" });
+  const ta = h("textarea", { id: "noteText", rows: 2, placeholder: who === "owner" ? "직원 모두에게 알릴 공지를 적어 주세요" : "사장님과 다음 근무자에게 남길 기록 (재고, 고장, 손님 요청 등)" });
+  ta.value = ui.noteText; ta.addEventListener("input", () => { ui.noteText = ta.value; });
+  box.append(h("section", { class: "panel stack", style: "gap:8px" }, ta, h("div", { class: "row" },
+    h("button", { class: "btn primary", onclick: async () => {
+      const t = ui.noteText.trim(); if (!t) return toast("내용을 적어 주세요.");
+      await put("notes", uid("n"), { kind: who === "owner" ? "notice" : "memo", by: who, text: t, createdAt: now() });
+      ui.noteText = ""; toast(who === "owner" ? "공지를 올렸어요." : "기록을 남겼어요."); render();
+    } }, who === "owner" ? "공지 올리기" : "기록 남기기"),
+    h("span", { class: "small muted" }, "사장님 공지와 근무자 기록이 여기 한곳에 모여요."))));
+  const notes = [...S.notes].sort((a, b) => b.createdAt - a.createdAt);
+  const pinned = notes.find((n) => n.kind === "notice");
+  const feed = h("div", { class: "feed" });
+  if (pinned) feed.append(noteCard(pinned));
+  notes.filter((n) => n !== pinned).slice(0, 40).forEach((n) => feed.append(noteCard(n)));
+  if (!notes.length) feed.append(h("div", { class: "empty panel" }, "아직 공지나 기록이 없어요."));
+  box.append(feed);
+  return box;
+}
+function todayView() {
+  const box = h("div", { class: "stack" });
+  const today = dayStr(now());
+  const ts = templates();
+  const todays = S.shifts.filter((x) => x.date === today);
+  const allItems = todays.flatMap((x) => x.items);
+  const photos = allItems.filter((i) => i.photoUrl).length;
+  box.append(h("p", { class: "small muted", style: "margin:0" }, `오늘 ${today.slice(5).replace("-", "/")} · 체크 ${allItems.filter((i) => i.doneAt).length}/${allItems.length} · 인증 사진 ${photos}장`));
+  for (const t of ts) {
+    const runs = todays.filter((x) => x.shiftKey === t.id).sort((a, b) => b.startedAt - a.startedAt);
+    const sh = runs[0];
+    const sec = h("section", { class: "panel stack", style: "gap:8px" });
+    const status = !sh ? h("span", { class: "chip neutral" }, "출근 전") : sh.endedAt ? h("span", { class: "chip ok" }, `퇴근 ${hm(sh.endedAt)}`) : h("span", { class: "chip accent" }, "근무 중");
+    sec.append(h("div", { class: "row", style: "justify-content:space-between" }, h("h2", { style: "font-size:16px" }, `${t.title} `, h("span", { class: "small muted", style: "font-family:var(--f-num);font-weight:500" }, `${t.from}~${t.to}시`)), status));
+    if (!sh) { sec.append(h("div", { class: "small muted" }, `체크리스트 ${t.items.length}단계 · 사진 인증 ${t.items.filter((i) => i.photo).length}단계`)); box.append(sec); continue; }
+    const done = sh.items.filter((i) => i.doneAt).length;
+    sec.append(h("div", { class: "small" }, `출근 ${hm(sh.startedAt)} · ${done}/${sh.items.length} 완료`, sh.endedAt && done < sh.items.length ? h("span", { class: "chip risk", style: "margin-left:6px" }, `미완료 ${sh.items.length - done}`) : null));
+    sec.append(h("div", { class: "bar" }, h("i", { style: `width:${done / sh.items.length * 100}%` })));
+    const ol = h("ol", { class: "check" });
+    sh.items.forEach((it, i) => ol.append(h("li", { class: it.doneAt ? "done" : "" }, h("span", { class: "mark" }, it.doneAt ? "✓" : i + 1),
+      h("div", { class: "txt small" }, it.text),
+      h("div", { class: "sub" }, it.doneAt ? h("span", { class: "small muted" }, hm(it.doneAt)) : h("span", { class: "small muted" }, sh.endedAt ? "안 함" : "진행 전"),
+        it.photoUrl ? h("img", { class: "thumb", src: it.photoUrl, alt: "인증 사진" }) : (it.photo && !it.doneAt ? h("span", { class: "need-photo" }, "사진 필요") : null)))));
+    sec.append(ol);
+    if (sh.endedAt) sec.append(h("dl", { class: "kv" }, h("dt", null, "인수인계"), h("dd", null, sh.handover || "-"), h("dt", null, "바뀐 점"), h("dd", null, sh.changes || "-")));
+    box.append(sec);
+  }
+  return box;
+}
+
 /* ---------- admin ---------- */
 function adminView() {
+  if (ui.tab === "today") return todayView();
+  if (ui.tab === "notes") return talkView("owner");
   if (ui.tab === "inbox") return inboxView();
   if (ui.tab === "fix") return fixView();
   if (ui.tab === "metrics") return metricsView();
@@ -774,7 +1023,8 @@ function metricsView() {
     tile("답변 보류", pct(cnt("held")), `근거 없음 ${cnt("held")}건`),
     tile("위험 질문 이관", pct(cnt("escalated_risk")), `${cnt("escalated_risk")}건`),
     tile("관리자 응답", avgMin == null ? "-" : avgMin < 60 ? avgMin + "분" : (avgMin / 60).toFixed(1) + "시간", "호출 후 답까지 평균"),
-    tile("수정 후보", S.feedback.filter((f) => !f.helpful).length, "‘부족해요’ 누적")));
+    (() => { const done = S.shifts.filter((x) => x.endedAt); const tot = done.reduce((a, x) => a + x.items.length, 0); const ok = done.reduce((a, x) => a + x.items.filter((i) => i.doneAt).length, 0);
+      return tile("체크리스트 완료", tot ? Math.round(ok / tot * 100) + "%" : "-", `퇴근한 근무 ${done.length}회 기준`); })()));
   box.append(dailyChart(Q));
   // top cards
   const cc = citeCounts();
